@@ -1,0 +1,6 @@
+app:
+  seed-demo-data: false
+  ai:
+    mode: mock
+    rate-limit-capacity: 50
+    rate-limit-refill-minutes: 15

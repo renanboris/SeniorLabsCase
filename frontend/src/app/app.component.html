@@ -1,0 +1,182 @@
+<div class="app-shell" [class.sidebar-collapsed]="sidebarCollapsed()">
+  @if (mobileSidebarOpen()) {
+    <div class="sidebar-backdrop" (click)="mobileSidebarOpen.set(false)" aria-hidden="true"></div>
+  }
+
+  <!-- Sidebar Minimalista Retratil (estilo Grok) -->
+  <aside class="sidebar" [class.open]="mobileSidebarOpen()">
+    <div class="sidebar-top">
+      <button type="button" class="brand-btn" (click)="switchToHome()" aria-label="Ir para o início">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span class="brand-name">Resume AI</span>
+      </button>
+
+      <button
+        type="button"
+        class="sidebar-toggle-btn"
+        (click)="toggleSidebar()"
+        title="Recolher barra lateral"
+        aria-label="Recolher barra lateral">
+        ◧
+      </button>
+    </div>
+
+    <div class="sidebar-body">
+      <app-sidebar-tree
+        [activeView]="activeView()"
+        [disciplines]="disciplines()"
+        [lessons]="lessons()"
+        [selectedDisciplineId]="searchParams().disciplineId ?? null"
+        [selectedLessonId]="searchParams().lessonId ?? null"
+        (newSummary)="openNewStudio()"
+        (goHome)="switchToHome()"
+        (goGraph)="switchToGraph()"
+        (selectAll)="onSelectAll()"
+        (selectDiscipline)="onSelectDiscipline($event)"
+        (selectLesson)="onSelectLesson($event)"
+        (newLessonSummaryForDiscipline)="onNewLessonSummaryForDiscipline($event)"
+        (createSummaryForLesson)="onCreateOrEditLessonSummary($event)"
+        (saveDiscipline)="onSaveDiscipline($event)"
+        (deleteDiscipline)="onDeleteDiscipline($event)"
+        (saveLesson)="onSaveLesson($event)"
+        (deleteLesson)="onDeleteLesson($event)">
+      </app-sidebar-tree>
+    </div>
+
+    <div class="sidebar-footer">
+      @if (aiStatus(); as st) {
+        <span class="engine-meta" [title]="'Provedor: ' + st.provider + ' · Modelo: ' + st.model">
+          <span class="status-led" aria-hidden="true"></span>
+          Senior IA · {{ st.mode === 'mock' ? 'Mock' : st.model }}
+        </span>
+      }
+    </div>
+  </aside>
+
+  <!-- Coluna Principal -->
+  <div class="main-column">
+    <header class="floating-bar">
+      <div class="bar-left">
+        <button
+          type="button"
+          class="sidebar-toggle-btn"
+          [class.visible]="sidebarCollapsed()"
+          (click)="toggleSidebar()"
+          title="Abrir barra lateral"
+          aria-label="Abrir ou fechar barra lateral">
+          ◧
+        </button>
+      </div>
+
+      <div class="bar-right">
+        <button
+          type="button"
+          class="theme-icon-btn"
+          (click)="themeService.toggle()"
+          [title]="themeService.theme() === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
+          [attr.aria-label]="themeService.theme() === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'">
+          @if (themeService.theme() === 'dark') {
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          }
+        </button>
+        <a class="pill-btn solid" href="/swagger-ui.html" target="_blank" rel="noopener noreferrer">
+          API Docs ↗
+        </a>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-area" tabindex="-1">
+      @if (activeView() === 'home') {
+        <app-home-command
+          [totalDisciplines]="disciplines().length"
+          [totalLessons]="lessons().length"
+          [totalSummaries]="totalSummaries()"
+          (generateTopic)="onHomeGenerateTopic($event)"
+          (searchQuery)="onHomeSearch($event)"
+          (uploadFile)="onHomeUploadFile($event)"
+          (openUploadStudio)="openNewStudio()"
+          (openSummaries)="switchToList()"
+          (openGraph)="switchToGraph()">
+        </app-home-command>
+      } @else if (activeView() === 'list') {
+        <app-summary-list
+          [summaries]="summaries()"
+          [totalItems]="totalSummaries()"
+          [totalPages]="totalPages()"
+          [loading]="loadingList()"
+          [disciplines]="disciplines()"
+          [lessons]="lessons()"
+          [tags]="tags()"
+          [params]="searchParams()"
+          (paramsChange)="onSearchParamsChange($event)"
+          (resetFilters)="resetFilters()"
+          (openSummary)="openSummaryReader($event)"
+          (newSummary)="openNewStudio()"
+          (goHome)="switchToHome()">
+        </app-summary-list>
+      } @else if (activeView() === 'reader') {
+        <app-summary-reader
+          [summary]="selectedSummary()"
+          (back)="switchToList()"
+          (edit)="openEditSummary($event)"
+          (remove)="onDeleteSummary($event)"
+          (tagClick)="onTagClickFromReader($event)">
+        </app-summary-reader>
+      } @else if (activeView() === 'studio') {
+        <app-summary-studio
+          [disciplines]="disciplines()"
+          [lessons]="lessons()"
+          [preselectedLessonId]="studioLessonId()"
+          [preselectedDisciplineName]="studioDisciplineName()"
+          [initialTopic]="studioInitialTopic()"
+          [autoRunTopic]="studioAutoRunTopic()"
+          [initialFile]="studioInitialFile()"
+          [editingSummary]="editingSummary()"
+          [sessionKey]="studioSessionKey()"
+          (saved)="onSummarySaved($event)"
+          (cancel)="cancelStudio()">
+        </app-summary-studio>
+      } @else if (activeView() === 'graph') {
+        <app-knowledge-graph
+          [graph]="knowledgeGraph()"
+          [disciplines]="disciplines()"
+          [selectedDisciplineId]="graphDisciplineFilter()"
+          (filterDiscipline)="loadGraph($event)"
+          (openSummaryById)="openSummaryById($event)"
+          (generateFromConcept)="onGenerateConceptFromGraph($event)"
+          (searchConcept)="onSearchConceptFromGraph($event)"
+          (goHome)="switchToHome()">
+        </app-knowledge-graph>
+      }
+    </main>
+  </div>
+
+  <app-confirm-dialog
+    [open]="!!pendingConfirm()"
+    [title]="pendingConfirm()?.title ?? 'Confirmar ação'"
+    [message]="pendingConfirm()?.message ?? ''"
+    [confirmLabel]="pendingConfirm()?.confirmLabel ?? 'Confirmar'"
+    (confirm)="confirmPendingAction()"
+    (cancel)="cancelPendingAction()">
+  </app-confirm-dialog>
+
+  @if (toast(); as t) {
+    <div class="toast" [class.error]="t.kind === 'error'" role="status" aria-live="polite">
+      {{ t.text }}
+    </div>
+  }
+</div>

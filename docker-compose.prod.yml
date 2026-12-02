@@ -1,0 +1,25 @@
+# ==============================================================================
+# Override para deploy em VPS Linux (Live Demo Publica — requer Docker Compose >= 2.24)
+# Uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# ==============================================================================
+services:
+  db:
+    ports: !reset [] # Remove exposicao da porta 5432 do compose base na VPS
+
+  backend:
+    ports: !reset [] # Remove porta 8080: acesso apenas via proxy reverso Nginx interno
+    environment:
+      AI_RATE_LIMIT_CAPACITY: ${AI_RATE_LIMIT_CAPACITY:-10}
+      AI_RATE_LIMIT_REFILL_MINUTES: ${AI_RATE_LIMIT_REFILL_MINUTES:-15}
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  frontend:
+    ports: !override
+      - "${PUBLIC_HTTP_PORT:-80}:80"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
